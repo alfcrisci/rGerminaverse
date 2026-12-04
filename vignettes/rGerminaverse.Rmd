@@ -1,0 +1,132 @@
+---
+title: "rGerminaverse: analisi della germinazione con un'unica interfaccia"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{rGerminaverse: analisi della germinazione con un'unica interfaccia}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 9, fig.height = 5)
+has_drcte <- requireNamespace("drcte", quietly = TRUE)
+```
+
+`rGerminaverse` mette dietro poche funzioni coerenti i migliori pacchetti R per la
+germinazione: `drcte` e `drcSeedGerm` (Onofri), `GerminaR` (Lozano-Isla),
+`germinationmetrics` (Aravind) e `seedr` (Fernández-Pascual). Tutte le funzioni
+lavorano su un unico formato, `germdata`, e hanno un motore `"base"` in R puro: il
+flusso principale funziona anche senza i pacchetti opzionali e permette di
+verificarne i risultati.
+
+```{r}
+library(rGerminaverse)
+rgv_status()[, c("package", "installed", "role")]
+```
+
+## 1. I dati in un unico formato
+
+Il dataset `ugolini` (estratto di *Abies alba*, 8 specie × 4 trattamenti) è già un
+`germdata`: una riga per intervallo fra due ispezioni, con una riga finale
+`(tmax, Inf]` per i semi non germinati.
+
+```{r}
+ugolini
+summary(germ_subset(ugolini, Species == "Pisum sativum"))
+```
+
+Per i tuoi dati ci sono tre porte d'ingresso:
+
+```{r, eval = FALSE}
+germ_from_daily(dati, time = "giorno", count = "germinati", units = "capsula",
+                groups = c("specie", "trattamento"), seeds = 25)
+germ_from_wide(foglio, count_cols = paste0("D", 1:15), units = "capsula",
+               groups = "trattamento", seeds = "semi")
+germ_from_cumulative(dati, time = "giorno", count = "cumulati", units = "capsula",
+                     groups = "trattamento", seeds = 25)
+```
+
+## 2. Prima di tutto: controllare
+
+```{r}
+germ_check(ugolini)
+```
+
+Il controllo segnala, fra l'altro, che in *Pisum sativum* due trattamenti hanno 9
+semi per capsula e due ne hanno 6: un confronto della % di germinazione fra questi
+trattamenti va preso con cautela.
+
+## 3. Curve time-to-event e confronto fra trattamenti
+
+```{r}
+eng <- if (has_drcte) "drcte" else "base"
+fit <- germ_fit(ugolini, curve = "Treatment", strata = "Species", engine = "base")
+fit
+plot(fit, strata = names(fit$fits)[1:4])
+```
+
+Il confronto usa le **permutazioni delle capsule**: il P chi-quadro è riportato solo
+per mostrare quanto è ottimista.
+
+```{r}
+cmp <- germ_compare(fit, B = 99)
+cmp
+```
+
+## 4. Tempi e velocità di germinazione
+
+I quantili sono **non ristretti**: se meno del 50% dei semi germina, T50 non esiste.
+
+```{r}
+q <- germ_quantiles(fit, probs = c(0.1, 0.5))
+head(q[q$stratum == "Chenopodium album", ], 8)
+```
+
+## 5. Indici classici e ANOVA
+
+```{r}
+ind <- germ_indices(ugolini)
+head(ind[, c("Species", "Treatment", "Dish", "GRP", "MGT", "UNC", "SYN", "T50_Coolbear")])
+germ_anova(ind, "GRP", curve = "Treatment", strata = "Species")
+```
+
+Con `engine = "GerminaR"` o `engine = "germinationmetrics"` si ottiene l'output
+completo di quei pacchetti.
+
+## 6. Tutto in una volta
+
+```{r}
+r <- germ_report(ugolini, engine = "base", B = 99)
+r$confronto
+```
+
+La tabella mostra il messaggio didattico del caso studio: in *Amaranthus*,
+*Lolium*, *Petroselinum* e *Solanum* l'ANOVA sulla % di germinazione non trova
+effetti, mentre le curve sì: l'estratto ritarda la germinazione senza ridurla.
+
+## 7. Con i pacchetti specializzati
+
+```{r, eval = FALSE}
+rgv_install()          # una volta
+rgv_attach()           # carica tutto, come library(tidyverse)
+
+fit2 <- germ_fit(ugolini, model = "LL.3", engine = "drcte")
+germ_compare(fit2)                                  # drcte::compCDF
+germ_fit(ugolini, model = "NPMLE", engine = "drcte") |> germ_compare()
+germ_indices(ugolini, engine = "GerminaR")
+germ_indices(ugolini, engine = "germinationmetrics")
+
+# tempo fisiologico (dati con covariate ambientali)
+data(rape, package = "drcSeedGerm")
+rp <- germ_from_daily(rape, time = "timeAf", count = "nSeeds", units = "Dish",
+                      groups = "Psi", seeds = 50)    # adattare ai nomi reali
+germ_hydrotime(rp, covariates = "Psi", model = "HTE1")
+germ_hydrotime(rp, covariates = "Psi", engine = "seedr")  # Bradford classico
+```
+
+## Riferimenti
+
+Onofri A., Mesgaran M.B., Ritz C. (2022). A unified framework for the analysis of
+germination, emergence, and other time-to-event data in weed science. *Weed
+Science* 70: 259–271.
+Tutorial: <https://www.statforbiology.com/seedtutorial/>

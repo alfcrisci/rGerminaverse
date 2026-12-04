@@ -1,0 +1,12 @@
+.Rproj.user
+.Rhistory
+.RData
+*.Rcheck/
+*.tar.gz
+inst/doc
+doc
+Meta
+
+# manuale didattico (adattato dal tutorial di A. Onofri): in attesa di autorizzazione
+vignettes/manuale-germinazione.Rmd
+vignettes/curve_TE_tutte_le_specie.png

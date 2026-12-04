@@ -1,0 +1,49 @@
+Package: rGerminaverse
+Type: Package
+Title: A Unified Interface to Seed Germination and Emergence Analysis
+Version: 0.1.0
+Authors@R: c(
+    person("Alfonso", "Crisci", email = "alfonso.crisci@cnr.it",
+           role = c("aut", "cre")),
+    person("Andrea", "Onofri", role = "ctb",
+           comment = c("author of the time-to-event methods and of drcte and drcSeedGerm, which this package calls")))
+Description: One data format and one set of functions for seed germination and
+    emergence assays. Data from daily, wide or cumulative layouts are converted
+    to a single long, interval-censored format and checked for common errors.
+    Analyses call the most suitable specialised package: time-to-event models
+    and permutation tests from 'drcte' (Onofri et al. 2022
+    <doi:10.1017/wsc.2022.8>), hydro- and thermal-time models from
+    'drcSeedGerm' or 'seedr', germination indices from 'GerminaR' or
+    'germinationmetrics'. A built-in engine written in base R fits
+    log-logistic time-to-event models with cluster-robust standard errors and
+    permutation tests, so that the core workflow also runs, and can be
+    cross-checked, without the optional packages.
+License: GPL-3
+URL: https://github.com/alfcrisci/rGerminaverse
+BugReports: https://github.com/alfcrisci/rGerminaverse/issues
+Encoding: UTF-8
+LazyData: true
+Depends: R (>= 4.1.0)
+Imports:
+    stats,
+    utils,
+    graphics,
+    grDevices
+Suggests:
+    drcte,
+    drc,
+    drcSeedGerm,
+    GerminaR,
+    germinationmetrics,
+    seedr,
+    survival,
+    openxlsx,
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown,
+    remotes
+Remotes: OnofriAndreaPG/drcSeedGerm
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.1

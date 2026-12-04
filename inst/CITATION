@@ -1,0 +1,18 @@
+bibentry(
+  bibtype = "Manual",
+  title   = "rGerminaverse: A Unified Interface to Seed Germination and Emergence Analysis",
+  author  = person("Alfonso", "Crisci"),
+  year    = "2026",
+  note    = paste("R package version", meta$Version),
+  url     = "https://github.com/alfcrisci/rGerminaverse",
+  textVersion = "Crisci A. (2026). rGerminaverse: A Unified Interface to Seed Germination and Emergence Analysis. R package. https://github.com/alfcrisci/rGerminaverse"
+)
+bibentry(
+  bibtype = "Article",
+  title   = "A unified framework for the analysis of germination, emergence, and other time-to-event data in weed science",
+  author  = c(person("Andrea", "Onofri"), person(c("Mohsen", "B."), "Mesgaran"), person("Christian", "Ritz")),
+  journal = "Weed Science", year = "2022", volume = "70", pages = "259--271",
+  doi     = "10.1017/wsc.2022.8",
+  header  = "I metodi time-to-event usati dal pacchetto sono descritti in:",
+  textVersion = "Onofri A., Mesgaran M.B., Ritz C. (2022). A unified framework for the analysis of germination, emergence, and other time-to-event data in weed science. Weed Science 70: 259-271. doi:10.1017/wsc.2022.8"
+)

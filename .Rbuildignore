@@ -1,0 +1,7 @@
+^data-raw$
+^.*\.Rproj$
+^\.Rproj\.user$
+^README\.md$
+^\.gitignore$
+^\.git$
+^pubblica_su_github\.cmd$
