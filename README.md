@@ -1,4 +1,4 @@
-# rGerminaverse
+# rGerminaverse <img src="man/figures/logo.png" align="right" height="139" alt="rGerminaverse logo" />
 
 Un'interfaccia unica per l'analisi dei dati di germinazione ed emergenza dei semi in R.
 

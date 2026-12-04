@@ -5,3 +5,4 @@
 ^\.gitignore$
 ^\.git$
 ^pubblica_su_github\.cmd$
+^man/figures/logo\.svg$
