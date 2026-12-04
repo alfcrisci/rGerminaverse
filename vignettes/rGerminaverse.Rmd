@@ -26,16 +26,87 @@ rgv_status()[, c("package", "installed", "role")]
 
 ## 1. I dati in un unico formato
 
+### Cosa sono `timeBef` e `timeAf`
+
+In una prova di germinazione non vediamo *quando* un seme germina: vediamo solo,
+a ogni ispezione, quanti semi sono germinati **dall'ispezione precedente**. Il
+tempo di germinazione di ciascun seme è quindi noto solo come un intervallo.
+Per questo un `germdata` non ha una colonna "tempo", ma due:
+
+- `timeBef` (*time before*): l'ispezione **precedente**, quando il seme non era
+  ancora germinato;
+- `timeAf` (*time after*): l'ispezione in cui il seme è stato **trovato**
+  germinato;
+- `count`: quanti semi sono germinati nell'intervallo `(timeBef, timeAf]`.
+
+Un esempio minimo: una capsula con 10 semi, ispezionata ai giorni 1, 3 e 7
+(gli intervalli non devono essere regolari). I conteggi sono 2, 5 e 1.
+
+```{r}
+prova <- data.frame(capsula = 1, giorno = c(1, 3, 7), germinati = c(2, 5, 1),
+                    tesi = "A")
+x <- germ_from_daily(prova, time = "giorno", count = "germinati",
+                     units = "capsula", groups = "tesi", seeds = 10)
+as.data.frame(x)[, c("timeBef", "timeAf", "count")]
+```
+
+Come si leggono le quattro righe:
+
+| `timeBef` | `timeAf` | `count` | Significato | Tipo di censura |
+| --- | --- | --- | --- | --- |
+| 0 | 1 | 2 | 2 semi germinati fra l'avvio e il giorno 1 | a sinistra (prima della prima ispezione) |
+| 1 | 3 | 5 | 5 semi germinati fra il giorno 1 e il giorno 3 | per intervallo |
+| 3 | 7 | 1 | 1 seme germinato fra il giorno 3 e il giorno 7 | per intervallo |
+| 7 | `Inf` | 2 | 2 semi **non germinati** a fine prova: se germinano, lo faranno dopo il giorno 7 (o mai) | a destra |
+
+L'ultima riga, con `timeAf = Inf`, viene aggiunta automaticamente: è quella che
+porta nel modello i semi non germinati (dormienti o morti). Senza di essa la
+frazione germinabile *d* non sarebbe stimabile. Il totale di `count` è sempre
+uguale ai semi seminati (`nSeeds`).
+
+```{r, fig.height = 2.8, echo = FALSE}
+op <- par(mar = c(4, 1, 1, 1))
+plot(NA, xlim = c(0, 10), ylim = c(0.5, 5), yaxt = "n", xlab = "Giorni", ylab = "",
+     bty = "n")
+abline(v = c(0, 1, 3, 7), lty = 3, col = "grey60")
+seg <- data.frame(a = c(0, 1, 3, 7), b = c(1, 3, 7, 9.3), n = c(2, 5, 1, 2),
+                  y = 4:1, col = c("#7CB342", "#7CB342", "#7CB342", "#E53935"))
+segments(seg$a, seg$y, seg$b, seg$y, lwd = 10, col = seg$col, lend = 1)
+arrows(9.2, 1, 10, 1, length = 0.12, lwd = 3, col = "#E53935")
+axis(3, at = c(1, 3, 7), labels = paste("ispezione", 1:3), tick = FALSE, line = -1, cex.axis = 0.7, col.axis = "grey40")
+text((seg$a + pmin(seg$b, 9.5)) / 2, seg$y + 0.35,
+     c("(0, 1]: 2 semi", "(1, 3]: 5 semi", "(3, 7]: 1 seme", "(7, Inf]: 2 non germinati"),
+     cex = 0.8)
+par(op)
+```
+
+Ogni seme è un segmento, non un punto: il modello time-to-event usa proprio
+questi intervalli (`count ~ timeBef + timeAf` in `drcte`), e così tiene conto
+dell'incertezza sul momento esatto della germinazione. La regressione non
+lineare sulle proporzioni cumulate, al contrario, tratta ogni seme come se fosse
+germinato esattamente al giorno `timeAf`: per questo sottostima gli errori
+standard.
+
+Due avvertenze pratiche:
+
+- le righe con tempo 0 (l'avvio della prova) vengono ignorate: il primo
+  intervallo parte sempre da `timeBef = 0`;
+- `count` è il numero di germinati **nell'intervallo**, non cumulato. Se i
+  tuoi dati sono cumulati, usa `germ_from_cumulative()`.
+
+### Il dataset `ugolini`
+
 Il dataset `ugolini` (estratto di *Abies alba*, 8 specie × 4 trattamenti) è già un
-`germdata`: una riga per intervallo fra due ispezioni, con una riga finale
-`(tmax, Inf]` per i semi non germinati.
+`germdata` costruito in questo modo, con ispezioni giornaliere.
 
 ```{r}
 ugolini
 summary(germ_subset(ugolini, Species == "Pisum sativum"))
 ```
 
-Per i tuoi dati ci sono tre porte d'ingresso:
+### Dai tuoi dati a un `germdata`
+
+Ci sono tre porte d'ingresso:
 
 ```{r, eval = FALSE}
 germ_from_daily(dati, time = "giorno", count = "germinati", units = "capsula",
