@@ -1,14 +1,15 @@
 rgv_packages <- function() {
   data.frame(
-    package = c("drcte", "drc", "drcSeedGerm", "GerminaR", "germinationmetrics", "seedr", "survival"),
-    source  = c("CRAN", "CRAN", "GitHub: OnofriAndreaPG/drcSeedGerm", "CRAN", "CRAN", "CRAN", "CRAN"),
+    package = c("drcte", "drc", "drcSeedGerm", "GerminaR", "germinationmetrics", "seedr", "survival", "rstan"),
+    source  = c("CRAN", "CRAN", "GitHub: OnofriAndreaPG/drcSeedGerm", "CRAN", "CRAN", "CRAN", "CRAN", "CRAN"),
     role    = c("curve time-to-event, confronti, quantili",
                 "funzioni di base dose-risposta",
                 "idro-, termo-, idro-termo-tempo",
                 "indici + ANOVA + app GerminaQuant",
                 "catalogo di indici, curva di Hill",
                 "idro/termo-tempo classici (Bradford, Garcia-Huidobro)",
-                "NPMLE nel motore base"),
+                "NPMLE nel motore base",
+                "motore bayesiano (in alternativa: cmdstanr)"),
     stringsAsFactors = FALSE)
 }
 

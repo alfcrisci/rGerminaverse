@@ -31,6 +31,9 @@ etichette fra unita'.
 \item motore \code{"drcte"}: \code{drcte::compCDF()} (LR per modelli parametrici,
 Wilcoxon/log-rank per NPMLE, Cramer-von Mises per KDE).
 }
+
+Con \code{engine = "stan"} restituisce i contrasti a posteriori di
+\code{\link[=germ_contrasts]{germ_contrasts()}} invece dei P-value.
 }
 \examples{
 pis <- germ_subset(ugolini, Species == "Pisum sativum")

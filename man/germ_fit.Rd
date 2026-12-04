@@ -9,8 +9,10 @@ germ_fit(
   curve = NULL,
   strata = NULL,
   model = "LL.3",
-  engine = c("auto", "drcte", "base"),
-  upper_d1 = TRUE
+  engine = c("auto", "drcte", "base", "stan"),
+  upper_d1 = TRUE,
+  prior = germ_prior(),
+  ...
 )
 }
 \arguments{
@@ -26,9 +28,15 @@ fattore di \code{groups}).}
 \code{"base"} supporta \code{"LL.3"} (e \code{"NPMLE"} per i grafici, con 'survival').}
 
 \item{engine}{\code{"auto"} (drcte se installato, altrimenti base), \code{"drcte"},
-\code{"base"}.}
+\code{"base"}, oppure \code{"stan"}: modello bayesiano gerarchico LL.3 con effetti
+casuali di capsula (vedi \code{vignette("bayes", package = "rGerminaverse")}).}
 
 \item{upper_d1}{vincola la frazione germinabile d <= 1 (solo drcte).}
+
+\item{prior}{per \code{engine = "stan"}: priori, vedi \code{\link[=germ_prior]{germ_prior()}}.}
+
+\item{...}{per \code{engine = "stan"}: \code{chains}, \code{iter}, \code{seed}, \code{cores},
+\code{adapt_delta}, \code{backend} (\code{"auto"}, \code{"cmdstanr"}, \code{"rstan"}).}
 }
 \value{
 oggetto \code{germfit}; usare \code{\link[=coef]{coef()}}, \code{\link[=germ_compare]{germ_compare()}},

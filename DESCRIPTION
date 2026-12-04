@@ -17,7 +17,9 @@ Description: One data format and one set of functions for seed germination and
     'germinationmetrics'. A built-in engine written in base R fits
     log-logistic time-to-event models with cluster-robust standard errors and
     permutation tests, so that the core workflow also runs, and can be
-    cross-checked, without the optional packages.
+    cross-checked, without the optional packages. An optional Bayesian
+    engine fits a hierarchical version of the same model in 'Stan', with
+    random effects of the experimental unit.
 License: GPL-3
 URL: https://github.com/alfcrisci/rGerminaverse
 BugReports: https://github.com/alfcrisci/rGerminaverse/issues
@@ -37,12 +39,15 @@ Suggests:
     germinationmetrics,
     seedr,
     survival,
+    rstan,
+    cmdstanr,
     openxlsx,
     testthat (>= 3.0.0),
     knitr,
     rmarkdown,
     remotes
 Remotes: OnofriAndreaPG/drcSeedGerm
+Additional_repositories: https://stan-dev.r-universe.dev
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)

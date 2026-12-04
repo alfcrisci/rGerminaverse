@@ -12,8 +12,12 @@
 #'   `"LN.3"` (log-normale), `"NPMLE"` (Turnbull), `"KDE"` (kernel). Il motore
 #'   `"base"` supporta `"LL.3"` (e `"NPMLE"` per i grafici, con 'survival').
 #' @param engine `"auto"` (drcte se installato, altrimenti base), `"drcte"`,
-#'   `"base"`.
+#'   `"base"`, oppure `"stan"`: modello bayesiano gerarchico LL.3 con effetti
+#'   casuali di capsula (vedi `vignette("bayes", package = "rGerminaverse")`).
 #' @param upper_d1 vincola la frazione germinabile d <= 1 (solo drcte).
+#' @param prior per `engine = "stan"`: priori, vedi [germ_prior()].
+#' @param ... per `engine = "stan"`: `chains`, `iter`, `seed`, `cores`,
+#'   `adapt_delta`, `backend` (`"auto"`, `"cmdstanr"`, `"rstan"`).
 #' @return oggetto `germfit`; usare [coef()], [germ_compare()],
 #'   [germ_quantiles()], [plot()].
 #' @examples
@@ -22,19 +26,23 @@
 #' coef(fit)
 #' @export
 germ_fit <- function(x, curve = NULL, strata = NULL, model = "LL.3",
-                     engine = c("auto", "drcte", "base"), upper_d1 = TRUE) {
+                     engine = c("auto", "drcte", "base", "stan"), upper_d1 = TRUE,
+                     prior = germ_prior(), ...) {
   stopifnot(inherits(x, "germdata"))
   engine <- resolve_engine(match.arg(engine))
   g <- attr(x, "groups")
   if (is.null(curve)) curve <- g[length(g)]
   if (is.null(strata)) strata <- setdiff(g, curve)
   if (any(x$count < 0)) stop("Dati non validi: vedi germ_check().")
+  if (engine == "stan" && model != "LL.3")
+    stop("Il motore 'stan' supporta solo model = 'LL.3'.")
   if (engine == "base" && !model %in% c("LL.3", "NPMLE"))
     stop("Il motore 'base' supporta solo model = 'LL.3' o 'NPMLE'.")
 
   sl <- split_strata(x, strata)
   fits <- lapply(sl, function(d) {
     d[[curve]] <- droplevels(factor(d[[curve]]))
+    if (engine == "stan") return(fit_stan_stratum(d, curve, prior, ...))
     if (engine == "base") {
       if (model == "NPMLE") return(lapply(split(d, d[[curve]]), npmle_base))
       lapply(split(d, d[[curve]]), ll3_fit_base)
@@ -46,6 +54,7 @@ germ_fit <- function(x, curve = NULL, strata = NULL, model = "LL.3",
 }
 
 resolve_engine <- function(engine, pkg = "drcte") {
+  if (engine == "stan") return("stan")
   if (engine != "auto") {
     if (engine != "base" && !requireNamespace(engine, quietly = TRUE))
       stop("Il pacchetto '", engine, "' non e' installato: rgv_install() oppure engine = 'base'.")
@@ -109,6 +118,7 @@ coef.germfit <- function(object, robust = TRUE, ...) {
   if (object$model %in% c("NPMLE", "KDE")) stop("Nessun parametro per modelli non parametrici.")
   out <- lapply(names(object$fits), function(s) {
     f <- object$fits[[s]]
+    if (object$engine == "stan") return(coef_stan(f, s))
     if (object$engine == "base") {
       do.call(rbind, lapply(names(f), function(k) {
         fk <- f[[k]]

@@ -1,0 +1,223 @@
+---
+title: "Un'estensione bayesiana: il modello gerarchico con le capsule"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{Un'estensione bayesiana: il modello gerarchico con le capsule}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+r <- readRDS("bayes/risultati.rds")
+fmt <- function(x, d = 2) formatC(x, format = "f", digits = d, decimal.mark = ",")
+```
+
+Questa vignetta segue `vignette("rGerminaverse")`. Usa lo stesso modello
+time-to-event (log-logistica con frazione non germinabile, dati censurati per
+intervallo, vedi `timeBef` e `timeAf`), ma lo stima in modo bayesiano e
+aggiunge esplicitamente le capsule. È un'estensione dell'impostazione di Onofri,
+Mesgaran & Ritz (2022), non un'alternativa: la verosimiglianza è la stessa.
+
+Stan non viene eseguito durante la costruzione del pacchetto: i risultati qui
+sotto sono stati calcolati con lo script `data-raw/bayes_vignette.R` del
+repository (rstan `r r$versions[["rstan"]]`) e vengono solo letti.
+
+## 1. Perché un modello bayesiano
+
+Con i dati Ugolini l'approccio classico ha mostrato quattro limiti:
+
+1. **Poche capsule.** I semi della stessa capsula non sono indipendenti. Gli
+   errori standard robusti correggono a posteriori, ma con 3–5 capsule per
+   trattamento sono instabili.
+2. **Stime al bordo.** In *Lactuca sativa* CTRL tutti i semi germinano il primo
+   giorno: la massima verosimiglianza spinge *d* a 1 ed *e* verso 0, senza
+   errore standard.
+3. **Parametri non identificabili.** In *Conyza canadensis* 100-AWE germinano 4
+   semi su 190. Pochi germinati possono voler dire "pochi semi germinabili"
+   oppure "germinazione molto lenta, oltre la fine della prova": i dati non
+   bastano a distinguerli, ma la massima verosimiglianza restituisce comunque
+   una stima precisa.
+4. **Le domande vere.** Agli sperimentatori interessano domande come "quanto
+   ritarda la germinazione il trattamento, e con che probabilità?", non un
+   P-value globale.
+
+## 2. Il modello
+
+Per il seme della capsula *j*, sottoposta al trattamento *k*:
+
+$$
+F_j(t) = d_j \cdot \frac{1}{1 + \exp\{-b_k\,[\log t - \log e_j]\}}
+$$
+
+$$
+\operatorname{logit} d_j = \mu^{(d)}_k + u^{(d)}_j, \qquad
+\log e_j = \mu^{(e)}_k + u^{(e)}_j, \qquad
+u^{(d)}_j \sim N(0, \sigma_d), \; u^{(e)}_j \sim N(0, \sigma_e)
+$$
+
+- *d* è la frazione germinabile, *e* il tempo mediano dei semi germinabili e
+  *b* la pendenza, come in `drc`/`drcte`;
+- gli effetti casuali $u_j$ fanno sì che ogni capsula abbia la sua curva, attorno
+  alla curva del trattamento: la non indipendenza dei semi è nel modello;
+- la verosimiglianza di ogni riga del `germdata` è
+  $F(\text{timeAf}) - F(\text{timeBef})$, e $1 - F(t_{max})$ per l'ultima riga
+  (i semi non germinati), elevata a `count`.
+
+I parametri riportati ($d_k$, $e_k$, $b_k$) sono quelli della **capsula
+mediana** del trattamento. Le priori di default sono debolmente informative:
+
+```{r}
+library(rGerminaverse)
+germ_prior()
+```
+
+Il modello Stan è in `system.file("stan", "germ_ll3.stan", package = "rGerminaverse")`.
+
+## 3. Come si usa
+
+Serve `cmdstanr` (con CmdStan) oppure `rstan`. Le funzioni sono le stesse degli
+altri motori:
+
+```{r, eval = FALSE}
+options(mc.cores = 4)
+fit <- germ_fit(ugolini, curve = "Treatment", strata = "Species",
+                engine = "stan", chains = 4, iter = 2000, seed = 2026)
+germ_diagnostics(fit)                      # R-hat, ESS, divergenze
+coef(fit)                                  # mediane e intervalli credibili al 95%
+germ_quantiles(fit, probs = c(0.1, 0.5))   # T10, T50 e p_reached
+germ_contrasts(fit)                        # effetti rispetto al controllo
+plot(fit)                                  # curve con bande credibili
+```
+
+La prima chiamata compila il modello (circa un minuto); poi ogni specie richiede
+pochi secondi.
+
+## 4. Prima di leggere i risultati: le diagnostiche
+
+```{r, echo = FALSE}
+dg <- r$diagnostics
+dg$rhat_max <- fmt(dg$rhat_max, 3); dg$ess_min <- round(dg$ess_min)
+knitr::kable(dg, col.names = c("Specie", "R-hat max", "ESS min", "Divergenze", "OK"))
+```
+
+R-hat < 1,01, almeno 400 campioni effettivi e nessuna transizione divergente:
+le catene sono affidabili per tutte le specie. Con `adapt_delta` più basso
+(0,95) *Lactuca* e *Petroselinum* davano qualche divergenza: sono le specie con
+le curve più ripide, ed è per questo che il default è 0,99.
+
+## 5. Le curve con l'incertezza
+
+```{r, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("bayes/curve_bayes.png")
+```
+
+Linee: curva della capsula mediana; bande: intervallo credibile al 95%;
+punti: proporzioni cumulate osservate. Le bande comprendono la variabilità fra
+capsule, perciò sono più larghe degli intervalli classici "ingenui".
+
+## 6. Classico e bayesiano a confronto nei casi difficili
+
+```{r, echo = FALSE}
+cb <- r$coef_base; cs <- r$coef
+casi <- data.frame(sp = c("Amaranthus retroflexus", "Lactuca sativa", "Conyza canadensis"),
+                   tr = c("CTRL", "CTRL", "100-AWE"))
+rows <- do.call(rbind, lapply(seq_len(nrow(casi)), function(i) do.call(rbind, lapply(c("d", "e"), function(p) {
+  b <- cb[cb$stratum == casi$sp[i] & cb$curve == casi$tr[i] & cb$param == p, ]
+  s <- cs[cs$stratum == casi$sp[i] & cs$curve == casi$tr[i] & cs$param == p, ]
+  data.frame(Caso = paste(casi$sp[i], casi$tr[i]), Parametro = p,
+             ML = if (b$estimate < 1e-3) "&asymp; 0" else fmt(b$estimate, 3),
+             `ES robusto` = if (is.na(b$se_robust)) "non disponibile" else fmt(b$se_robust, 3),
+             Bayes = fmt(s$estimate, 3),
+             `IC 95%` = paste0(fmt(s$lower, 3), " &ndash; ", fmt(s$upper, 3)), check.names = FALSE)
+}))))
+knitr::kable(rows)
+```
+
+- **Caso normale** (*Amaranthus* CTRL): le stime puntuali coincidono; l'intervallo
+  bayesiano su *d* è più largo perché include la variabilità fra capsule.
+- **Stima al bordo** (*Lactuca* CTRL): invece di *e* ≈ 0 senza errore standard,
+  il modello dice che il tempo mediano è inferiore a un giorno, con un intervallo
+  plausibile.
+- **Parametro non identificabile** (*Conyza* 100-AWE): la massima verosimiglianza
+  dà *d* = 0,02 con un errore standard minuscolo; il modello bayesiano dice
+  onestamente che *d* può stare fra 0,02 e 0,9, perché la curva potrebbe salire
+  dopo la fine della prova (*e* fino a 90 giorni). Quello che i dati dicono con
+  certezza è un'altra cosa: entro 25 giorni non germina quasi nulla.
+
+## 7. Effetti dei trattamenti: i contrasti a posteriori
+
+`germ_contrasts()` confronta ogni trattamento con il controllo su tre quantità:
+la differenza di frazione germinabile, il rapporto dei tempi mediani e la
+differenza del T10 (non ristretto). Per ciascuna dà la probabilità a posteriori
+che l'effetto vada nella direzione indicata.
+
+```{r, echo = FALSE}
+ct <- as.data.frame(unclass(r$contrasts))
+sel <- ct[ct$stratum %in% c("Amaranthus retroflexus", "Chenopodium album", "Pisum sativum"), ]
+sel$IC <- paste0(fmt(sel$lower), " &ndash; ", fmt(sel$upper))
+sel$IC <- gsub("Inf", "&infin;", sel$IC)
+knitr::kable(data.frame(sel$stratum, sel$curve, sel$quantity, fmt(sel$estimate), sel$IC,
+                        fmt(sel$probability)),
+             col.names = c("Specie", "Trattamento", "Quantit&agrave;", "Stima", "IC 95%",
+                           "Probabilit&agrave;"))
+```
+
+Come si leggono:
+
+- ***Amaranthus*:** tutti i trattamenti allungano il tempo mediano del 38–75%
+  (probabilità ≈ 1) e ritardano il T10 di 1–3 giorni, mentre per la frazione
+  germinabile la probabilità di una riduzione resta fra 0,65 e 0,8. È lo stesso
+  messaggio del caso studio classico (l'estratto ritarda, non impedisce), ma ora
+  quantificato.
+- ***Chenopodium*:** ritardo in tutti i trattamenti; solo il 100-AWE riduce
+  anche la germinabilità (*d* −0,17, probabilità 0,999).
+- ***Pisum*:** il 100-AWE ritarda il T10 di quasi un giorno (probabilità 0,996).
+  La riduzione di *d* nei trattamenti 50- e 75-AWE coincide con le capsule da 9
+  semi segnalate da `germ_check()`: il modello bayesiano non corregge un errore
+  nei dati, lo eredita.
+
+## 8. Quanto contano le priori
+
+Le priori contano dove i dati sono poveri. Per *Conyza canadensis* abbiamo
+ristretto la priori sul tempo mediano a `log(e) ~ N(log 18, 0.3)`, cioè "la
+germinazione mediana è attesa fra circa 10 e 32 giorni":
+
+```{r, echo = FALSE}
+sc <- r$sens_conyza
+sc$IC <- paste0(fmt(sc$lower, 3), " &ndash; ", fmt(sc$upper, 3))
+knitr::kable(data.frame(Priori = sc$prior, Trattamento = sc$curve, Parametro = sc$param,
+                        Stima = fmt(sc$estimate, 3), `IC 95%` = sc$IC, check.names = FALSE))
+```
+
+Per i trattamenti con molti germinati le stime non cambiano. Per il 100-AWE la
+stima di *d* passa da 0,29 a 0,05: lì il risultato dipende da quello che si
+assume sul tempo di germinazione, e va detto. Un'analisi di sensibilità come
+questa dovrebbe accompagnare ogni uso del modello.
+
+## 9. Quando usarlo
+
+| Situazione | Consiglio |
+| --- | --- |
+| Molte capsule, curve ben definite | i motori classici bastano; il bayesiano dà risultati simili |
+| 3–5 capsule per trattamento | il modello gerarchico gestisce meglio la variabilità fra capsule |
+| Curve degeneri (tutto il primo giorno, quasi niente germinato) | il bayesiano dà intervalli onesti, a patto di dichiarare le priori |
+| Domande del tipo "di quanto, con che probabilità" | contrasti a posteriori |
+| Insegnamento | prima l'approccio di Onofri (censura, `drcte`), poi questa estensione |
+
+Limiti da tenere presenti: le priori vanno giustificate e accompagnate da
+un'analisi di sensibilità; i tempi di calcolo sono maggiori; le diagnostiche
+MCMC vanno sempre controllate. Il confronto formale fra modelli (es. curve
+diverse o comuni) per validazione incrociata va fatto lasciando fuori una
+capsula alla volta con ri-stima (K-fold): l'approssimazione PSIS-LOO non è
+affidabile con parametri specifici per capsula e non è inclusa.
+
+## Riferimenti
+
+- Onofri A., Mesgaran M.B., Ritz C. (2022). A unified framework for the analysis
+  of germination, emergence, and other time-to-event data in weed science.
+  *Weed Science* 70: 259–271.
+- Stan Development Team. *Stan Modeling Language Users Guide and Reference
+  Manual*. <https://mc-stan.org>

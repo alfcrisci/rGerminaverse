@@ -22,7 +22,8 @@ fattore di \code{groups}).}
 \item{strata}{fattori che definiscono analisi separate (default: gli altri).}
 
 \item{engine}{\code{"auto"} (drcte se installato, altrimenti base), \code{"drcte"},
-\code{"base"}.}
+\code{"base"}, oppure \code{"stan"}: modello bayesiano gerarchico LL.3 con effetti
+casuali di capsula (vedi \code{vignette("bayes", package = "rGerminaverse")}).}
 
 \item{B}{permutazioni per \code{\link[=germ_compare]{germ_compare()}}.}
 

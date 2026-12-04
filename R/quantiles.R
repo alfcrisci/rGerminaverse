@@ -11,7 +11,10 @@
 #' @param probs proporzioni (es. `c(0.1, 0.5)`).
 #' @param rate `TRUE` per avere anche le velocita' (1 / tempo).
 #' @param restricted quantili ristretti.
-#' @param robust ES robusti per unita'.
+#' @param robust ES robusti per unita' (motori base e drcte).
+#' @details Con `engine = "stan"` si ottengono mediana e intervallo credibile
+#'   al 95% e `p_reached`, la probabilita' a posteriori che la proporzione
+#'   `prob` venga raggiunta (cioe' che d > prob).
 #' @return data frame.
 #' @export
 germ_quantiles <- function(fit, probs = c(0.1, 0.5), rate = TRUE,
@@ -19,6 +22,7 @@ germ_quantiles <- function(fit, probs = c(0.1, 0.5), rate = TRUE,
   stopifnot(inherits(fit, "germfit"))
   out <- lapply(names(fit$fits), function(s) {
     f <- fit$fits[[s]]
+    if (fit$engine == "stan") return(quant_stan(f, s, probs, rate, restricted))
     if (fit$engine == "base") {
       if (fit$model != "LL.3") stop("Il motore base calcola i quantili solo per LL.3.")
       do.call(rbind, lapply(names(f), function(k) do.call(rbind, lapply(probs, function(p) {
@@ -31,7 +35,7 @@ germ_quantiles <- function(fit, probs = c(0.1, 0.5), rate = TRUE,
     } else quant_drcte(f, s, probs, rate, restricted, robust)
   })
   res <- do.call(rbind, out); rownames(res) <- NULL
-  if (!rate) res$rate <- NULL
+  if (!rate) res[c("rate", "rate_lower", "rate_upper")] <- NULL
   res
 }
 

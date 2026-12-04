@@ -21,7 +21,7 @@ germ_quantiles(
 
 \item{restricted}{quantili ristretti.}
 
-\item{robust}{ES robusti per unita'.}
+\item{robust}{ES robusti per unita' (motori base e drcte).}
 }
 \value{
 data frame.
@@ -33,4 +33,9 @@ quantile non esiste (\code{NA}): e' l'informazione corretta, non un errore.
 I quantili ristretti (riferiti ai soli germinati, come MGT, il T50 di
 Coolbear o \code{drc::ED()}) sono disponibili ma sconsigliati per confrontare
 trattamenti (Onofri et al. 2022).
+}
+\details{
+Con \code{engine = "stan"} si ottengono mediana e intervallo credibile
+al 95\% e \code{p_reached}, la probabilita' a posteriori che la proporzione
+\code{prob} venga raggiunta (cioe' che d > prob).
 }

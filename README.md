@@ -11,9 +11,10 @@ unico e poche funzioni coerenti, e rende predefinito l'approccio statisticamente
 | `germ_from_daily()`, `germ_from_wide()`, `germ_from_cumulative()` | dati → `germdata` | proprio |
 | `germ_wide()`, `germ_subset()` | conversione e selezione | proprio |
 | `germ_check()` | controlli prima dell'analisi | proprio |
-| `germ_fit()` | curve LL.3, W1.3, W2.3, LN.3, NPMLE, KDE | `drcte` o `base` |
+| `germ_fit()` | curve LL.3, W1.3, W2.3, LN.3, NPMLE, KDE | `drcte`, `base` o `stan` (bayesiano gerarchico) |
 | `germ_compare()` | confronto fra trattamenti con permutazioni | `drcte::compCDF` o `base` |
-| `germ_quantiles()` | T10, T50... e velocità, ES robusti | `drcte` o `base` |
+| `germ_quantiles()` | T10, T50... e velocità, ES robusti o intervalli credibili | `drcte`, `base` o `stan` |
+| `germ_contrasts()`, `germ_diagnostics()`, `germ_prior()` | effetti a posteriori dei trattamenti, diagnostiche MCMC, priori | `stan` |
 | `germ_indices()`, `germ_anova()` | indici classici e ANOVA | `base`, `GerminaR`, `germinationmetrics` |
 | `germ_hydrotime()`, `germ_thermaltime()`, `germ_physiotime()` | tempo fisiologico | `drcSeedGerm`, `seedr` |
 | `germ_report()` | tutta l'analisi e la tabella di confronto | – |
@@ -42,6 +43,8 @@ plot(r$fit)
 ## Vignette
 
 - `vignette("rGerminaverse")` – l'interfaccia unica, passo per passo, sui dati `ugolini`.
+- `vignette("bayes")` – estensione bayesiana: modello gerarchico con effetti casuali di
+  capsula in Stan, contrasti a posteriori, casi difficili, sensibilità alle priori.
 - *In preparazione:* un manuale didattico in italiano sull'analisi time-to-event della
   germinazione, adattato dal tutorial di Andrea Onofri, che sarà aggiunto con il suo
   consenso.
@@ -71,7 +74,9 @@ Per citare: `citation("rGerminaverse")`, `citation("drcte")` e i pacchetti usati
 ## Stato (versione 0.1.0)
 
 - Il motore `base`, i dati, i controlli, gli indici e il report sono testati
-  (30 test) e superano `R CMD check`.
+  e superano `R CMD check`.
+- Il motore `stan` è stato provato con `rstan` 2.32 su tutte le specie del dataset
+  `ugolini` (R-hat < 1,01, nessuna divergenza); con `cmdstanr` non ancora.
 - I collegamenti a `drcte`, `GerminaR`, `germinationmetrics`, `drcSeedGerm` e `seedr`
   sono scritti secondo la loro documentazione ma **non ancora provati** con i pacchetti
   installati: è il primo passo da fare (`devtools::check()` con tutti i Suggests).

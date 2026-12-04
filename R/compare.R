@@ -12,6 +12,9 @@
 #' * motore `"drcte"`: `drcte::compCDF()` (LR per modelli parametrici,
 #'   Wilcoxon/log-rank per NPMLE, Cramer-von Mises per KDE).
 #'
+#' Con `engine = "stan"` restituisce i contrasti a posteriori di
+#' [germ_contrasts()] invece dei P-value.
+#'
 #' @param fit oggetto `germfit`.
 #' @param B numero di permutazioni (199 => P minimo 0,005).
 #' @param seed seme casuale, per risultati riproducibili.
@@ -22,6 +25,7 @@
 #' @export
 germ_compare <- function(fit, B = 199, seed = 1) {
   stopifnot(inherits(fit, "germfit"))
+  if (fit$engine == "stan") return(germ_contrasts(fit))
   set.seed(seed)
   res <- lapply(names(fit$fits), function(s) {
     if (fit$engine == "base") compare_base(fit, s, B) else compare_drcte(fit, s, B)

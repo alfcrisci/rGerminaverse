@@ -27,8 +27,21 @@ creano un oggetto \code{germdata} (formato LONG GROUPED con censura);
 I pacchetti specializzati sono in \code{Suggests}: si usano se installati.
 Il motore \code{"base"} permette di verificare i risultati senza di essi.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/alfcrisci/rGerminaverse}
+  \item Report bugs at \url{https://github.com/alfcrisci/rGerminaverse/issues}
+}
+
+}
 \author{
-\strong{Maintainer}: Nome Cognome \email{nome.cognome@example.org}
+\strong{Maintainer}: Alfonso Crisci \email{alfonso.crisci@cnr.it}
+
+Other contributors:
+\itemize{
+  \item Andrea Onofri (author of the time-to-event methods and of drcte and drcSeedGerm, which this package calls) [contributor]
+}
 
 }
 \keyword{internal}
